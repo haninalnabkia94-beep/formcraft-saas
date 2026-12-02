@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormCraft - SaaS Platformu</title>
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --bg-color: #f5f3ff;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --border-color: #ddd6fe;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.1);
+            border: 1px solid var(--border-color);
+        }
+        h1, h2, h3 { color: var(--primary); }
+        h1 { text-align: center; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; }
+        input, select, textarea {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box;
+        }
+        button {
+            background-color: var(--primary); color: white; border: none;
+            padding: 14px 20px; border-radius: 8px; font-size: 16px;
+            cursor: pointer; width: 100%; font-weight: 600; margin-top: 10px;
+        }
+        button:hover { background-color: var(--primary-hover); }
+        .tab-header { display: flex; margin-bottom: 25px; border-bottom: 2px solid var(--border-color); }
+        .tab-btn {
+            flex: 1; padding: 12px; text-align: center; background: none;
+            border: none; font-size: 16px; font-weight: bold; color: #6b7280; cursor: pointer; margin-bottom: -2px;
+        }
+        .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid var(--border-color); padding: 12px; text-align: left; font-size: 14px; }
+        th { background-color: #ede9fe; color: var(--primary); }
+        .stats-card { background: #ede9fe; padding: 20px; border-radius: 12px; margin-bottom: 25px; }
+        .link-box {
+            background: #f3e8ff; padding: 12px; border-radius: 8px; margin-top: 10px;
+            word-break: break-all; font-family: monospace; font-weight: bold;
+        }
+        .link-box a {
+            color: #1d4ed8;
+            text-decoration: underline;
+            font-weight: bold;
+        }
+        .field-builder-item {
+            display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
+            background: #f9f8ff; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);
+        }
+        .hidden { display: none !important; }
+        .success-box { text-align: center; padding: 20px; }
+        .checkbox-label {
+            display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: normal; cursor: pointer;
+        }
+        .checkbox-label input { width: auto; }
+        .hint-text { font-size: 12px; color: #6b7280; margin-top: 6px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 1. GİRİŞ & KAYIT -->
+        <div id="adminPanelSection" class="hidden">
+            <h1>FormCraft Yönetim Paneli</h1>
+            <div class="tab-header">
+                <button type="button" class="tab-btn active" id="btnTabLogin" onclick="switchTab('login')">Giriş Yap</button>
+                <button type="button" class="tab-btn" id="btnTabRegister" onclick="switchTab('register')">Kayıt Ol</button>
+            </div>
+            
+            <div id="loginFormContainer">
+                <div class="form-group">
+                    <label>Kullanıcı Adı / Şirket ID</label>
+                    <input type="text" id="loginId" placeholder="Kullanıcı adınızı veya şirket ID'nizi yazın" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Şifre</label>
+                    <input type="password" id="loginPass" placeholder="En az 6 karakterlik şifreniz" minlength="6" autocomplete="new-password">
+                    <div class="hint-text">Güvenlik için şifre alanı otomatik doldurulmaz; en az 6 haneli olmalıdır.</div>
+                </div>
+                <button type="button" onclick="executeLogin()">Giriş Yap ve Panele Git</button>
+            </div>
+
+            <div id="registerFormContainer" class="hidden">
+                <div class="form-group">
+                    <label>Kullanıcı Adı / Şirket ID Belirle</label>
+                    <input type="text" id="newCompanyId" placeholder="Kısa ve benzersiz bir ID" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Şifre (En az 6 haneli)</label>
+                    <input type="password" id="newCompanyPass" placeholder="En az 6 karakter belirleyin" minlength="6" autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label>Form Başlığı</label>
+                    <input type="text" id="newCompanyTitle" placeholder="Örn: Müşteri Başvuru Formu">
+                </div>
+                <button type="button" onclick="executeRegister()">Hesap Oluştur</button>
+            </div>
+        </div>
+
+        <!-- 2. DASHBOARD -->
+        <div id="dashboardSection" class="hidden">
+            <h1 id="dashTitle">Yönetim Paneli</h1>
+            <div class="stats-card">
+                <h3>Müşterilerinize Göndereceğiniz Özel Linkiniz:</h3>
+                <div class="link-box" id="clientShareLink">
+                    <a id="clientShareAnchor" href="#" target="_blank" rel="noopener noreferrer">Yükleniyor...</a>
+                </div>
+                <div class="hint-text" id="shareDeviceNote">
+                    Uygulama internette yayınlandığında bu bağlantı tüm telefonlarda ve ağlarda doğrudan açılır.
+                </div>
+                <button style="margin-top: 15px; background-color: #7c3aed;" onclick="copyLink()">Linki Kopyala</button>
+            </div>
+            <div style="background: #fdfcff; padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 25px;">
+                <h3>Formunu Özelleştir</h3>
+                <form id="formBuilderForm">
+                    <div class="form-group"><label>Form Başlığı</label><input type="text" id="builderTitle" required></div>
+                    <label>Alanlar ve Ayarlar:</label>
+                    <div id="builderFieldsContainer"></div>
+                    <button type="button" style="background-color: #10b981; margin-bottom: 10px;" onclick="addFieldRow()">+ Yeni Alan Ekle</button>
+                    <button type="submit">Değişiklikleri Kaydet</button>
+                </form>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                <h3 id="statTotal" style="margin: 0;">Toplam Başvuru: 0</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button style="width: auto; padding: 8px 15px; margin: 0; background-color: #059669;" onclick="exportToCSV()">Excel (CSV) Olarak İndir</button>
+                    <button style="width: auto; padding: 8px 15px; margin: 0; background-color: #ef4444;" onclick="logoutAndClear()">Çıkış Yap</button>
+                </div>
+            </div>
+
+            <h3>Gelen Başvurular</h3>
+            <table>
+                <thead><tr><th>Tarih</th><th>Yanıtlar</th></tr></thead>
+                <tbody id="responsesTableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- 3. MÜŞTERİ FORMU -->
+        <div id="formSection" class="hidden">
+            <h1 id="formTitle">Yükleniyor...</h1>
+            <form id="dynamicForm">
+                <div id="formFields"></div>
+                <button type="submit">Formu Gönder</button>
+            </form>
+        </div>
+
+        <!-- 4. ANKET -->
+        <div id="ratingSection" class="hidden">
+            <h1>FormCraft Deneyimi</h1>
+            <form id="ratingForm">
+                <div class="form-group">
+                    <label>Memnun kaldınız mı?</label>
+                    <select name="rating" required>
+                        <option value="" disabled selected>Seçiniz...</option>
+                        <option value="Çok Memnunum">Çok Memnunum</option>
+                        <option value="Kısmen Memnunum">Kısmen Memnunum</option>
+                        <option value="Memnun Değilim">Memnun Değilim</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Yorum (İsteğe bağlı)</label><textarea name="feedback" rows="3"></textarea></div>
+                <button type="submit">Gönder</button>
+            </form>
+        </div>
+
+        <!-- 5. TEŞEKKÜR -->
+        <div id="thankYouSection" class="hidden success-box">
+            <h1 style="color: #10b981;">Teşekkürler!</h1>
+            <p>Başvurunuz ve değerlendirmeniz alındı.</p>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const formId = urlParams.get('form');
+        const dashboardId = urlParams.get('dashboard');
+        let currentBuilderFields = [];
+        let loadedResponses = [];
+        let currentShareUrl = '';
+
+        if (dashboardId) {
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            loadDashboard(dashboardId);
+        } else if (formId) {
+            document.getElementById('formSection').classList.remove('hidden');
+            loadClientForm(formId);
+        } else {
+            document.getElementById('adminPanelSection').classList.remove('hidden');
+            const loginIdEl = document.getElementById('loginId');
+            const loginPassEl = document.getElementById('loginPass');
+            if (loginPassEl) loginPassEl.value = '';
+            const savedUser = localStorage.getItem('formcraft_last_user');
+            if (savedUser && loginIdEl) {
+                loginIdEl.value = savedUser;
+            }
+        }
+
+        function logoutAndClear() {
+            localStorage.removeItem('formcraft_password');
+            sessionStorage.clear();
+            window.location.href = '/';
+        }
+
+        function switchTab(tab) {
+            const loginBtn = document.getElementById('btnTabLogin');
+            const registerBtn = document.getElementById('btnTabRegister');
+            const loginCont = document.getElementById('loginFormContainer');
+            const registerCont = document.getElementById('registerFormContainer');
+            if (tab === 'login') {
+                loginBtn.classList.add('active'); registerBtn.classList.remove('active');
+                loginCont.classList.remove('hidden'); registerCont.classList.add('hidden');
+            } else {
+                registerBtn.classList.add('active'); loginBtn.classList.remove('active');
+                registerCont.classList.remove('hidden'); loginCont.classList.add('hidden');
+            }
+        }
+
+        async function executeLogin() {
+            const companyId = document.getElementById('loginId').value.trim().toLowerCase();
+            const password = document.getElementById('loginPass').value;
+
+            if (!companyId || !password) {
+                alert('Lütfen kullanıcı adı/şirket ID ve şifreyi giriniz!');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('Şifre en az 6 haneli olmalıdır!');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ companyId, password })
+                });
+                const result = await res.json();
+                if (res.ok) {
+                    const activeUser = result.companyId || companyId;
+                    localStorage.setItem('formcraft_last_user', activeUser);
+                    document.getElementById('loginPass').value = '';
+                    window.location.href = `/?dashboard=${encodeURIComponent(activeUser)}`;
+                } else {
+                    alert(result.error || 'Geçersiz kullanıcı adı veya şifre!');
+                }
+            } catch (err) {
+                alert('Sunucu bağlantı hatası!');
+            }
+        }
+
+        async function executeRegister() {
+            const companyId = document.getElementById('newCompanyId').value.trim().toLowerCase();
+            const password = document.getElementById('newCompanyPass').value;
+            const title = document.getElementById('newCompanyTitle').value.trim();
+
+            if (!companyId || !password || !title) {
+                alert('Tüm alanları doldurunuz!');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('Şifre en az 6 haneli olmalıdır!');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/admin/create-form', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ companyId, password, title })
+                });
+                const result = await res.json();
+                if (res.ok) {
+                    localStorage.setItem('formcraft_last_user', companyId);
+                    document.getElementById('newCompanyPass').value = '';
+                    window.location.href = `/?dashboard=${encodeURIComponent(companyId)}`;
+                } else {
+                    alert(result.error || 'Kayıt oluşturulamadı!');
+                }
+            } catch (err) {
+                alert('Kayıt sırasında hata oluştu!');
+            }
+        }
+
+        async function buildShareLink(compId) {
+            const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            let baseOrigin = window.location.origin;
+
+            if (isLocalHost) {
+                try {
+                    const infoRes = await fetch('/api/server-info');
+                    if (infoRes.ok) {
+                        const info = await infoRes.json();
+                        if (info.lanUrl) {
+                            baseOrigin = info.lanUrl;
+                        }
+                    }
+                } catch (e) {}
+            }
+            return `${baseOrigin}/?form=${encodeURIComponent(compId)}`;
+        }
+
+        async function loadDashboard(compId) {
+            try {
+                const res = await fetch(`/api/admin/dashboard/${compId}`);
+                if (!res.ok) {
+                    alert('Şirket bulunamadı veya oturum geçersiz!');
+                    window.location.href = '/';
+                    return;
+                }
+                const data = await res.json();
+                document.getElementById('dashTitle').innerText = `${data.title} - Yönetim Paneli`;
+                document.getElementById('builderTitle').value = data.title;
+                document.getElementById('statTotal').innerText = `Toplam Başvuru: ${data.total}`;
+                
+                currentShareUrl = await buildShareLink(compId);
+                const anchorEl = document.getElementById('clientShareAnchor');
+                anchorEl.href = currentShareUrl;
+                anchorEl.textContent = currentShareUrl;
+                
+                currentBuilderFields = data.fields;
+                loadedResponses = data.responses;
+                renderBuilderFields();
+
+                const tbody = document.getElementById('responsesTableBody');
+                tbody.innerHTML = '';
+                if (data.responses.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="2" style="text-align: center; color: #6b7280;">Henüz başvuru yok.</td></tr>`;
+                    return;
+                }
+                data.responses.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const dateStr = new Date(item.date).toLocaleString('tr-TR');
+                    let answersHtml = '';
+                    for (const [key, val] of Object.entries(item.answers)) {
+                        answersHtml += `<strong>${key}:</strong> ${val}<br>`;
+                    }
+                    tr.innerHTML = `<td>${dateStr}</td><td>${answersHtml}</td>`;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        function renderBuilderFields() {
+            const container = document.getElementById('builderFieldsContainer');
+            container.innerHTML = '';
+            currentBuilderFields.forEach((field, index) => {
+                const div = document.createElement('div');
+                div.className = 'field-builder-item';
+                
+                let optionsInputHtml = '';
+                if (field.type === 'select') {
+                    const optionsStr = (field.options || []).join(', ');
+                    optionsInputHtml = `
+                        <input type="text" value="${optionsStr}" placeholder="Seçenekleri virgülle ayırarak yazın" onchange="updateFieldOptions(${index}, this.value)" style="background: #fff; font-size: 13px; padding: 8px;">
+                    `;
+                }
+
+                div.innerHTML = `
+                    <div style="display: flex; gap: 10px; width: 100%; align-items: center;">
+                        <input type="text" value="${field.label}" onchange="currentBuilderFields[${index}].label = this.value" style="flex: 2;">
+                        <select onchange="updateFieldType(${index}, this.value)" style="flex: 1;">
+                            <option value="text" ${field.type === 'text' ? 'selected' : ''}>Metin</option>
+                            <option value="email" ${field.type === 'email' ? 'selected' : ''}>E-posta</option>
+                            <option value="date" ${field.type === 'date' ? 'selected' : ''}>Tarih</option>
+                            <option value="select" ${field.type === 'select' ? 'selected' : ''}>Seçenekli</option>
+                        </select>
+                        <button type="button" style="background-color: #ef4444; width: auto; padding: 10px; margin: 0;" onclick="currentBuilderFields.splice(${index}, 1); renderBuilderFields();">Sil</button>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" ${field.required ? 'checked' : ''} onchange="currentBuilderFields[${index}].required = this.checked"> Zorunlu Alan
+                        </label>
+                    </div>
+                    ${optionsInputHtml}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateFieldType(index, val) {
+            currentBuilderFields[index].type = val;
+            if (val === 'select' && !currentBuilderFields[index].options) {
+                currentBuilderFields[index].options = ['Seçenek 1', 'Seçenek 2'];
+            }
+            renderBuilderFields();
+        }
+
+        function updateFieldOptions(index, val) {
+            currentBuilderFields[index].options = val.split(',').map(s => s.trim()).filter(s => s.length > 0);
+        }
+
+        function addFieldRow() {
+            currentBuilderFields.push({ id: 'f_' + Date.now(), type: 'text', label: 'Yeni Soru', required: true });
+            renderBuilderFields();
+        }
+
+        document.getElementById('formBuilderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('builderTitle').value;
+            const res = await fetch(`/api/admin/update-fields/${dashboardId}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, fields: currentBuilderFields })
+            });
+            const result = await res.json();
+            alert(result.message);
+            location.reload();
+        });
+
+        async function copyLink() {
+            const cleanUrl = (currentShareUrl || document.getElementById('clientShareAnchor').textContent).trim();
+            try {
+                await navigator.clipboard.writeText(cleanUrl);
+            } catch (err) {
+                const tempInput = document.createElement('input');
+                tempInput.value = cleanUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+            }
+            alert('Link kopyalandı!');
+        }
+
+        function exportToCSV() {
+            if (loadedResponses.length === 0) {
+                alert('İndirilecek başvuru bulunmamaktadır!');
+                return;
+            }
+
+            let csvContent = "\uFEFF";
+            csvContent += "Tarih";
+
+            currentBuilderFields.forEach(f => {
+                csvContent += `;"${f.label}"`;
+            });
+            csvContent += "\n";
+
+            loadedResponses.forEach(r => {
+                const dateStr = new Date(r.date).toLocaleString('tr-TR');
+                let row = `"${dateStr}"`;
+
+                currentBuilderFields.forEach(f => {
+                    const ans = r.answers[f.label] || '-';
+                    row += `; "${ans}"`;
+                });
+
+                csvContent += row + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `basvurular_${dashboardId}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        async function loadClientForm(id) {
+            try {
+                const res = await fetch(`/api/forms/${id}`);
+                const form = await res.json();
+                document.getElementById('formTitle').innerText = form.title;
+                const container = document.getElementById('formFields');
+                container.innerHTML = '';
+                form.fields.forEach(field => {
+                    const div = document.createElement('div');
+                    div.className = 'form-group';
+                    let inputHtml = '';
+                    const isRequired = field.required ? 'required' : '';
+                    const labelText = field.label + (field.required ? ' *' : ' (İsteğe Bağlı)');
+
+                    if (field.type === 'select') {
+                        const optionsList = field.options && field.options.length > 0 ? field.options : ['Seçiniz'];
+                        const opts = optionsList.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+                        inputHtml = `<select name="${field.label}" ${isRequired}><option value="" disabled selected>Seçiniz...</option>${opts}</select>`;
+                    } else {
+                        inputHtml = `<input type="${field.type}" name="${field.label}" ${isRequired}>`;
+                    }
+                    div.innerHTML = `<label>${labelText}</label>${inputHtml}`;
+                    container.appendChild(div);
+                });
+            } catch (err) { document.getElementById('formTitle').innerText = 'Form bulunamadı!'; }
+        }
+
+        document.getElementById('dynamicForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const answers = {};
+            formData.forEach((value, key) => { answers[key] = value; });
+            await fetch(`/api/responses/${formId}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ answers })
+            });
+            document.getElementById('formSection').classList.add('hidden');
+            document.getElementById('ratingSection').classList.remove('hidden');
+        });
+
+        document.getElementById('ratingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            await fetch('/api/platform-rating', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rating: formData.get('rating'), feedback: formData.get('feedback') })
+            });
+            document.getElementById('ratingSection').classList.add('hidden');
+            document.getElementById('thankYouSection').classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
